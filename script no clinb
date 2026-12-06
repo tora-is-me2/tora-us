@@ -1,0 +1,401 @@
+--[[
+    LUAN HUB v2.0 - Universal
+    Noclip + ESP + AimBot
+    Menu Preto/Branco
+]]
+
+-- ==================== SERVIÇOS (com pcall) ====================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+
+-- ==================== ESTADO ====================
+local State = {
+    Noclip = false,
+    ESPBox = false,
+    ESPLine = false,
+    ESPName = false,
+    AimBot = false,
+    AimTeam = false,
+    AimFOV = 250,
+    AimSmooth = 0.3,
+}
+
+-- ==================== GUI ====================
+local function safeParent(gui)
+    pcall(function() gui.Parent = game:GetService("CoreGui") end)
+    if not gui.Parent then
+        pcall(function() gui.Parent = LocalPlayer:WaitForChild("PlayerGui") end)
+    end
+    return gui
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "LuanHub_" .. tostring(math.random(1000,9999))
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.IgnoreGuiInset = true
+safeParent(ScreenGui)
+
+-- Botão +
+local OpenButton = Instance.new("TextButton")
+OpenButton.Size = UDim2.new(0, 45, 0, 45)
+OpenButton.Position = UDim2.new(0, 20, 0, 20)
+OpenButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+OpenButton.BorderSizePixel = 0
+OpenButton.Text = "+"
+OpenButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+OpenButton.TextSize = 28
+OpenButton.Font = Enum.Font.GothamBold
+OpenButton.Parent = ScreenGui
+OpenButton.Active = true
+OpenButton.Draggable = true
+Instance.new("UICorner", OpenButton).CornerRadius = UDim.new(0, 8)
+local os1 = Instance.new("UIStroke", OpenButton); os1.Color = Color3.fromRGB(80,80,80); os1.Thickness = 2
+
+-- Quadrado com nome
+local NameTag = Instance.new("TextButton")
+NameTag.Size = UDim2.new(0, 130, 0, 45)
+NameTag.Position = UDim2.new(0, 20, 0, 75)
+NameTag.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+NameTag.BorderSizePixel = 0
+NameTag.Text = "Luan Hub"
+NameTag.TextColor3 = Color3.fromRGB(255, 255, 255)
+NameTag.TextSize = 16
+NameTag.Font = Enum.Font.GothamBold
+NameTag.Visible = false
+NameTag.Active = true
+NameTag.Draggable = true
+NameTag.Parent = ScreenGui
+Instance.new("UICorner", NameTag).CornerRadius = UDim.new(0, 8)
+local ns1 = Instance.new("UIStroke", NameTag); ns1.Color = Color3.fromRGB(80,80,80); ns1.Thickness = 2
+
+-- Menu
+local Menu = Instance.new("Frame")
+Menu.Size = UDim2.new(0, 380, 0, 470)
+Menu.Position = UDim2.new(0.5, -190, 0.5, -235)
+Menu.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+Menu.BorderSizePixel = 0
+Menu.Visible = false
+Menu.Active = true
+Menu.Draggable = true
+Menu.Parent = ScreenGui
+Instance.new("UICorner", Menu).CornerRadius = UDim.new(0, 10)
+local ms1 = Instance.new("UIStroke", Menu); ms1.Color = Color3.fromRGB(80,80,80); ms1.Thickness = 2
+
+-- Título
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Title.BorderSizePixel = 0
+Title.Text = "LUAN HUB v2.0"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+Title.Parent = Menu
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 10)
+
+-- Botão X
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 40, 0, 35)
+CloseBtn.Position = UDim2.new(1, -45, 0, 5)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseBtn.TextSize = 18
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.Parent = Menu
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 6)
+
+-- Scroll
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -20, 1, -60)
+Scroll.Position = UDim2.new(0, 10, 0, 50)
+Scroll.BackgroundTransparency = 1
+Scroll.BorderSizePixel = 0
+Scroll.ScrollBarThickness = 4
+Scroll.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+Scroll.Parent = Menu
+
+local ListLayout = Instance.new("UIListLayout", Scroll)
+ListLayout.Padding = UDim.new(0, 8)
+ListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+local Pad = Instance.new("UIPadding", Scroll)
+Pad.PaddingTop = UDim.new(0, 5)
+Pad.PaddingLeft = UDim.new(0, 5)
+Pad.PaddingRight = UDim.new(0, 5)
+
+-- ==================== HELPERS ====================
+local function makeSection(text)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -10, 0, 25)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "— " .. text .. " —"
+    lbl.TextColor3 = Color3.fromRGB(160, 160, 160)
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 13
+    lbl.Parent = Scroll
+end
+
+local function makeToggle(text, stateKey)
+    local holder = Instance.new("TextButton")
+    holder.Size = UDim2.new(1, -10, 0, 38)
+    holder.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    holder.BorderSizePixel = 0
+    holder.Text = ""
+    holder.AutoButtonColor = false
+    holder.Parent = Scroll
+    Instance.new("UICorner", holder).CornerRadius = UDim.new(0, 6)
+    local s = Instance.new("UIStroke", holder); s.Color = Color3.fromRGB(55,55,55)
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -55, 1, 0)
+    label.Position = UDim2.new(0, 10, 0, 0)
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.fromRGB(255, 255, 255)
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 14
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = holder
+
+    local ind = Instance.new("Frame")
+    ind.Size = UDim2.new(0, 38, 0, 20)
+    ind.Position = UDim2.new(1, -48, 0.5, -10)
+    ind.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    ind.Parent = holder
+    Instance.new("UICorner", ind).CornerRadius = UDim.new(1, 0)
+
+    local dot = Instance.new("Frame")
+    dot.Size = UDim2.new(0, 16, 0, 16)
+    dot.Position = UDim2.new(0, 2, 0.5, -8)
+    dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    dot.Parent = ind
+    Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+    local enabled = State[stateKey] or false
+    local function render()
+        if enabled then
+            ind.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+            dot.Position = UDim2.new(1, -18, 0.5, -8)
+        else
+            ind.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+            dot.Position = UDim2.new(0, 2, 0.5, -8)
+        end
+    end
+    render()
+
+    holder.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        State[stateKey] = enabled
+        render()
+    end)
+end
+
+-- ==================== ABRIR/FECHAR ====================
+OpenButton.MouseButton1Click:Connect(function()
+    Menu.Visible = true; NameTag.Visible = false; OpenButton.Visible = false
+end)
+CloseBtn.MouseButton1Click:Connect(function()
+    Menu.Visible = false; NameTag.Visible = true; OpenButton.Visible = true
+end)
+NameTag.MouseButton1Click:Connect(function()
+    Menu.Visible = true; NameTag.Visible = false; OpenButton.Visible = false
+end)
+
+-- ==================== NOCLIP ====================
+-- Loop contínuo que funciona no cliente
+task.spawn(function()
+    while task.wait(0.1) do
+        if State.Noclip then
+            local char = LocalPlayer.Character
+            if char then
+                for _, v in pairs(char:GetDescendants()) do
+                    if v:IsA("BasePart") then
+                        pcall(function()
+                            v.CanCollide = false
+                            v.CanTouch = false
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+-- ==================== ESP SYSTEM ====================
+-- Usa BillboardGui + Highlight (funciona em quase todos os jogos sem Drawing)
+local ESPFolder = Instance.new("Folder")
+ESPFolder.Name = "LuanESP"
+safeParent(ESPFolder)
+
+local espData = {}
+
+local function clearESP(player)
+    if espData[player] then
+        for _, obj in pairs(espData[player]) do
+            pcall(function() obj:Destroy() end)
+        end
+        espData[player] = nil
+    end
+end
+
+local function buildESP(player)
+    clearESP(player)
+    if player == LocalPlayer then return end
+    local char = player.Character
+    if not char then return end
+    local head = char:FindFirstChild("Head")
+    if not head then return end
+
+    local data = {}
+
+    -- HIGHLIGHT (caixa colorida ao redor do player - funciona em quase todos jogos)
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "LuanHL"
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.6
+    highlight.OutlineTransparency = 0
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = char
+    table.insert(data, highlight)
+
+    -- BILLBOARD com nome + distância
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "LuanBB"
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 2.5, 0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = head
+
+    local textLbl = Instance.new("TextLabel")
+    textLbl.Size = UDim2.new(1, 0, 1, 0)
+    textLbl.BackgroundTransparency = 1
+    textLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+    textLbl.TextStrokeTransparency = 0
+    textLbl.Font = Enum.Font.GothamBold
+    textLbl.TextSize = 14
+    textLbl.Text = player.Name
+    textLbl.Parent = billboard
+    table.insert(data, billboard)
+
+    espData[player] = data
+
+    -- Loop para atualizar distância
+    task.spawn(function()
+        while player.Parent and char.Parent and espData[player] do
+            local myChar = LocalPlayer.Character
+            local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+            local theirHRP = char:FindFirstChild("HumanoidRootPart")
+            local hum = char:FindFirstChild("Humanoid")
+
+            if myHRP and theirHRP and hum and hum.Health > 0 then
+                local dist = (myHRP.Position - theirHRP.Position).Magnitude
+                textLbl.Text = string.format("%s\n[%dm]", player.Name, math.floor(dist))
+                -- Mostrar/ocultar baseado nos toggles
+                highlight.Enabled = State.ESPBox
+                billboard.Enabled = State.ESPName
+            else
+                highlight.Enabled = false
+                billboard.Enabled = false
+            end
+            task.wait(0.2)
+        end
+        clearESP(player)
+    end)
+end
+
+for _, p in pairs(Players:GetPlayers()) do
+    pcall(buildESP, p)
+end
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function()
+        task.wait(1)
+        pcall(buildESP, p)
+    end)
+    if p.Character then pcall(buildESP, p) end
+end)
+Players.PlayerRemoving:Connect(clearESP)
+
+-- ==================== AIMBOT ====================
+local function getClosest()
+    local closest, shortest = nil, State.AimFOV
+    local myChar = LocalPlayer.Character
+    if not myChar then return nil end
+    for _, p in pairs(Players:GetPlayers()) do
+        if p == LocalPlayer then continue end
+        if State.AimTeam and p.Team == LocalPlayer.Team then continue end
+        local c = p.Character
+        if not c then continue end
+        local head = c:FindFirstChild("Head")
+        local hum = c:FindFirstChild("Humanoid")
+        if not head or not hum or hum.Health <= 0 then continue end
+        local screen, onScreen = Camera:WorldToViewportPoint(head.Position)
+        if onScreen then
+            local dist = (Vector2.new(screen.X, screen.Y) - Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)).Magnitude
+            if dist < shortest then
+                shortest = dist
+                closest = head
+            end
+        end
+    end
+    return closest
+end
+
+RunService.RenderStepped:Connect(function()
+    if State.AimBot then
+        local target = getClosest()
+        if target then
+            local currentCF = Camera.CFrame
+            local newCF = CFrame.new(currentCF.Position, target.Position)
+            Camera.CFrame = currentCF:Lerp(newCF, State.AimSmooth)
+        end
+    end
+end)
+
+-- ==================== SEÇÕES ====================
+makeSection("MOVIMENTAÇÃO")
+makeToggle("Noclip (atravessar paredes)", "Noclip")
+
+makeSection("ESP (visão)")
+makeToggle("ESP Box (Highlight)", "ESPBox")
+makeToggle("ESP Nome + Distância", "ESPName")
+
+makeSection("AIMBOT")
+makeToggle("AimBot (mira na cabeça)", "AimBot")
+makeToggle("Ignorar Time", "AimTeam")
+
+Scroll.CanvasSize = UDim2.new(0, 0, 0, ListLayout.AbsoluteContentSize.Y + 20)
+ListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, ListLayout.AbsoluteContentSize.Y + 20)
+end)
+
+-- ==================== NOTIFICAÇÃO ====================
+task.spawn(function()
+    local n = Instance.new("TextLabel")
+    n.Size = UDim2.new(0, 260, 0, 45)
+    n.Position = UDim2.new(0.5, -130, 0, 20)
+    n.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    n.Text = "✓ Luan Hub carregado!"
+    n.TextColor3 = Color3.fromRGB(255, 255, 255)
+    n.Font = Enum.Font.GothamBold
+    n.TextSize = 14
+    n.Parent = ScreenGui
+    Instance.new("UICorner", n).CornerRadius = UDim.new(0, 6)
+    local s = Instance.new("UIStroke", n); s.Color = Color3.fromRGB(80,80,80); s.Thickness = 2
+    task.wait(3)
+    pcall(function()
+        TweenService:Create(n, TweenInfo.new(0.5), {BackgroundTransparency = 1, TextTransparency = 1}):Play()
+    end)
+    task.wait(0.6)
+    n:Destroy()
+end)
+
+print("[Luan Hub] Carregado com sucesso!")
